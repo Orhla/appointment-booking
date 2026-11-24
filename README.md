@@ -31,7 +31,6 @@
    ```bash
    uv run fastapi dev app/main.py
    ```
-   API и интерактивная документация будут доступны по адресу: `http://localhost:8000/docs`.
 
 ---
 
