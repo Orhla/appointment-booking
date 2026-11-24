@@ -8,8 +8,8 @@ type SubmitButtonProps = {
 
 export function SubmitButton({
   isPending,
-  idleText = "Добавить",
-  pendingText = "Добавление...",
+  idleText,
+  pendingText,
 }: SubmitButtonProps) {
   return (
     <Button type="submit" disabled={isPending} className="w-full">

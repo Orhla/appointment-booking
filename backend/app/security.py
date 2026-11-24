@@ -21,7 +21,7 @@ def create_access_token(user_id: int, role: Role) -> str:
     now = datetime.now(UTC)
     payload = {
         "sub": str(user_id),
-        "role": role.value,
+        "role": Role(role).value,
         "iat": now,
         "exp": now + timedelta(minutes=s.access_ttl_minutes),
     }
