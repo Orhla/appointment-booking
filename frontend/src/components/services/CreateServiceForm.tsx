@@ -3,19 +3,25 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createService } from "@/api/services";
 import type { ServiceCreate } from "@/api/services";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { NumberField } from "./fields/NumberField";
-import { TextField } from "./fields/TextField";
-import { SubmitButton } from "./SubmitButton";
+import { NumberField } from "@/components/services/fields/NumberField";
+import { TextField } from "@/components/services/fields/TextField";
+import { SubmitButton } from "@/components/SubmitButton";
 
-const INITIAL_FORM_STATE: ServiceCreate = {
+type FormState = {
+  name: string;
+  duration_min: string;
+  price: string;
+};
+
+const INITIAL_FORM_STATE: FormState = {
   name: "",
-  duration_min: 60,
-  price: 0,
+  duration_min: "60",
+  price: "",
 };
 
 export function CreateServiceForm() {
   const queryClient = useQueryClient();
-  const [form, setForm] = useState<ServiceCreate>(INITIAL_FORM_STATE);
+  const [form, setForm] = useState<FormState>(INITIAL_FORM_STATE);
 
   const mutation = useMutation({
     mutationFn: createService,
@@ -27,12 +33,21 @@ export function CreateServiceForm() {
 
   function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    mutation.mutate(form);
+
+    const payload: ServiceCreate = {
+      name: form.name.trim(),
+      duration_min: Number(form.duration_min) || 0,
+      price: Number(form.price) || 0,
+    };
+
+    mutation.mutate(payload);
   }
 
-  const priceHint = form.price
-    ? `(${form.price.toLocaleString("ru-RU")} руб.)`
-    : undefined;
+  const parsedPrice = Number(form.price);
+  const priceHint =
+    form.price && !Number.isNaN(parsedPrice) && parsedPrice > 0
+      ? `(${parsedPrice.toLocaleString("ru-RU")} руб.)`
+      : undefined;
 
   return (
     <Card className="max-w-sm">
@@ -53,8 +68,8 @@ export function CreateServiceForm() {
           <NumberField
             id="service-duration"
             label="Длительность (мин)"
-            min={1}
-            step={1}
+            placeholder="60"
+            allowDecimal={false}
             value={form.duration_min}
             onChange={(duration_min) => setForm({ ...form, duration_min })}
             required
@@ -64,8 +79,7 @@ export function CreateServiceForm() {
             id="service-price"
             label="Цена"
             hint={priceHint}
-            min={0}
-            step="0.01"
+            placeholder="0"
             value={form.price}
             onChange={(price) => setForm({ ...form, price })}
             required
@@ -76,6 +90,12 @@ export function CreateServiceForm() {
             idleText="Добавить"
             pendingText="Добавление..."
           />
+
+          {mutation.isError && (
+            <p className="text-sm text-destructive">
+              Не удалось добавить услугу. Попробуйте еще раз.
+            </p>
+          )}
         </form>
       </CardContent>
     </Card>

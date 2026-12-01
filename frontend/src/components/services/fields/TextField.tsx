@@ -7,7 +7,7 @@ type TextFieldProps = {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
-  required: boolean;
+  required?: boolean;
 };
 
 export function TextField({

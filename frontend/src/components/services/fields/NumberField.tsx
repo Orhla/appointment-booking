@@ -5,11 +5,11 @@ type NumberFieldProps = {
   id: string;
   label: string;
   hint?: string;
-  value: number;
-  onChange: (value: number) => void;
-  min: number;
-  step: string | number;
-  required: boolean;
+  value: string;
+  onChange: (value: string) => void;
+  allowDecimal?: boolean;
+  placeholder: string;
+  required?: boolean;
 };
 
 export function NumberField({
@@ -18,10 +18,35 @@ export function NumberField({
   hint,
   value,
   onChange,
-  min = 0,
-  step = 1,
+  allowDecimal = true,
+  placeholder,
   required = false,
 }: NumberFieldProps) {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let raw = e.target.value;
+
+    if (!allowDecimal) {
+      const cleaned = raw.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+      onChange(cleaned);
+      return;
+    }
+
+    raw = raw.replace(/,/g, ".").replace(/[^0-9.]/g, "");
+
+    const parts = raw.split(".");
+    if (parts.length > 2) {
+      raw = `${parts[0]}.${parts.slice(1).join("")}`;
+    }
+
+    if (raw.startsWith(".")) {
+      raw = `0${raw}`;
+    }
+
+    raw = raw.replace(/^0+(?=\d)/, "");
+
+    onChange(raw);
+  };
+
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>
@@ -29,14 +54,11 @@ export function NumberField({
       </Label>
       <Input
         id={id}
-        type="number"
-        min={min}
-        step={step}
-        value={value || ""}
-        onChange={(e) => {
-          const parsed = e.target.valueAsNumber;
-          onChange(Number.isNaN(parsed) ? 0 : parsed);
-        }}
+        type="text"
+        inputMode={allowDecimal ? "decimal" : "numeric"}
+        placeholder={placeholder}
+        value={value}
+        onChange={handleChange}
         required={required}
       />
     </div>

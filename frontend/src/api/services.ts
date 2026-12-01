@@ -1,7 +1,5 @@
-import axios from "axios";
 import type { Service } from "@/lib/types";
-
-const api = axios.create({ baseURL: "http://localhost:8000" });
+import { api } from "@/api/client";
 
 export type ServiceCreate = Omit<Service, "id">;
 

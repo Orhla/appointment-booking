@@ -4,3 +4,11 @@ export type Service = {
   duration_min: number;
   price: number;
 };
+
+export type Role = "client" | "master" | "admin";
+
+export type User = {
+  id: number;
+  email: string;
+  role: Role;
+};
