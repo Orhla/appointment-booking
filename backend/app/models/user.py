@@ -1,7 +1,7 @@
 from enum import StrEnum
 from sqlalchemy.orm import Mapped, mapped_column
 from datetime import datetime
-from sqlalchemy import CheckConstraint, DateTime, Index, String, func
+from sqlalchemy import CheckConstraint, DateTime, Index, String, func, Boolean, text
 from app.database import Base
 from app.lib.consts import MAX_EMAIL_LENGTH
 
@@ -21,6 +21,12 @@ class User(Base):
         String(32),
         default=Role.client,
         server_default=Role.client.value,
+    )
+    is_blocked: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
