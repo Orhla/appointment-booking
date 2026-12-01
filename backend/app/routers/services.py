@@ -3,13 +3,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_session
 from app.schemas.service import ServiceCreate, ServiceRead, ServicePublic
 import app.usecases.services as svc
-from app.dependencies import get_current_user, require_roles
+from app.dependencies import get_token_claims, require_roles
 from app.models.user import Role
 
 router = APIRouter(prefix="/services", tags=["services"])
 
 
-@router.get("/", response_model=list[ServiceRead], dependencies=[Depends(get_current_user)])
+@router.get("/", response_model=list[ServiceRead], dependencies=[Depends(get_token_claims)])
 async def get_services(session: AsyncSession = Depends(get_session)):
     return await svc.list_services(session)
 

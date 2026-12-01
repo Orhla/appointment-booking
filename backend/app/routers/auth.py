@@ -89,7 +89,7 @@ async def post_refresh(
     response: Response,
     refresh_token: str | None = Cookie(default=None),
     session: AsyncSession = Depends(get_session),
-) -> None | JSONResponse:
+) -> Response | None:
     if not refresh_token:
         err_response = JSONResponse(
             status_code=401,
