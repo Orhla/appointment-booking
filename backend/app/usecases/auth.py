@@ -3,10 +3,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.security import hash_password, verify_password, generate_refresh_token, hash_refresh_token, create_access_token
 from app.lib.utils import normalise_email
-from dataclasses import dataclass
 from app.config import get_settings
 from datetime import datetime, timedelta, timezone
 from app.models.refresh_token import RefreshToken
+from app.lib.types import TokenPair
 
 class EmailTaken(Exception):
     pass
@@ -19,12 +19,6 @@ class InvalidRefreshToken(Exception):
 
 class UserBlocked(Exception):
     pass
-
-@dataclass(frozen=True)
-class TokenPair:
-    access_token: str
-    refresh_token: str
-
 
 async def issue_tokens(session: AsyncSession, user: User) -> TokenPair:
     settings = get_settings()
