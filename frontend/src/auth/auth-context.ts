@@ -4,6 +4,7 @@ import type { User } from "@/lib/types";
 export type AuthState =
   | { status: "loading" }
   | { status: "anonymous" }
+  | { status: "error" }
   | { status: "authenticated"; user: User };
 
 export interface AuthContextValue {

@@ -1,7 +1,11 @@
 import { Navigate, Outlet, useLocation } from "react-router";
 import { useAuth } from "@/auth/useAuth";
 import type { Role } from "@/lib/types";
-import { ForbiddenPage, FullPageLoader } from "@/components/auth/AuthFallbacks";
+import {
+  AuthErrorPage,
+  ForbiddenPage,
+  FullPageLoader,
+} from "@/components/auth/AuthFallbacks";
 
 interface ProtectedRouteProps {
   roles?: Role[];
@@ -13,6 +17,10 @@ export function ProtectedRoute({ roles }: ProtectedRouteProps) {
 
   if (state.status === "loading") {
     return <FullPageLoader />;
+  }
+
+  if (state.status === "error") {
+    return <AuthErrorPage />;
   }
 
   if (state.status === "anonymous") {
@@ -28,13 +36,19 @@ export function ProtectedRoute({ roles }: ProtectedRouteProps) {
 
 export function GuestRoute() {
   const { state } = useAuth();
+  const location = useLocation();
 
   if (state.status === "loading") {
     return <FullPageLoader />;
   }
 
+  if (state.status === "error") {
+    return <AuthErrorPage />;
+  }
+
   if (state.status === "authenticated") {
-    return <Navigate to="/" replace />;
+    const from = location.state?.from;
+    return <Navigate to={from ?? "/"} replace />;
   }
 
   return <Outlet />;

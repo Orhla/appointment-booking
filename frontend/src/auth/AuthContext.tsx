@@ -9,24 +9,33 @@ const AUTH_QUERY_KEY = ["auth", "me"] as const;
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
 
-  const { data: user, isPending } = useQuery<User | null>({
+  const {
+    data: user,
+    isPending,
+    isError,
+  } = useQuery<User | null>({
     queryKey: AUTH_QUERY_KEY,
     queryFn: async () => {
-      try {
-        const response = await api.get<User>("/auth/me");
-        return response.data;
-      } catch {
+      const response = await api.get<User>("/auth/me", {
+        validateStatus: (status) => status === 200 || status === 401,
+      });
+
+      if (response.status === 401) {
         return null;
       }
+
+      return response.data;
     },
-    retry: false,
+    retry: 2,
   });
 
   const state: AuthState = isPending
     ? { status: "loading" }
-    : user
-      ? { status: "authenticated", user }
-      : { status: "anonymous" };
+    : isError
+      ? { status: "error" }
+      : user
+        ? { status: "authenticated", user }
+        : { status: "anonymous" };
 
   const login = async (email: string, password: string) => {
     const response = await api.post<User>("/auth/login", { email, password });
@@ -45,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await api.post("/auth/logout");
     } finally {
+      queryClient.clear();
       queryClient.setQueryData(AUTH_QUERY_KEY, null);
     }
   };
