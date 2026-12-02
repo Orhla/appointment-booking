@@ -1,5 +1,6 @@
-import { type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import { api } from "@/api/client";
 import type { User } from "@/lib/types";
 import { AuthContext, type AuthState } from "@/auth/auth-context";
@@ -9,6 +10,15 @@ const AUTH_QUERY_KEY = ["auth", "me"] as const;
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
 
+  useEffect(() => {
+    const handleExpired = () => {
+      queryClient.setQueryData(AUTH_QUERY_KEY, null);
+    };
+
+    window.addEventListener("auth:expired", handleExpired);
+    return () => window.removeEventListener("auth:expired", handleExpired);
+  }, [queryClient]);
+
   const {
     data: user,
     isPending,
@@ -16,17 +26,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   } = useQuery<User | null>({
     queryKey: AUTH_QUERY_KEY,
     queryFn: async () => {
-      const response = await api.get<User>("/auth/me", {
-        validateStatus: (status) => status === 200 || status === 401,
-      });
-
-      if (response.status === 401) {
-        return null;
+      try {
+        const response = await api.get<User>("/auth/me");
+        return response.data;
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error) && error.response?.status === 401) {
+          return null;
+        }
+        throw error;
       }
-
-      return response.data;
     },
-    retry: 2,
+    retry: (failureCount, error) => {
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        return false;
+      }
+      return failureCount < 2;
+    },
   });
 
   const state: AuthState = isPending
