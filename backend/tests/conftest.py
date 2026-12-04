@@ -1,6 +1,9 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 import uuid
+import os
+import subprocess
+
 
 import jwt
 import pytest
@@ -32,8 +35,13 @@ async def engine():
 
     e = create_async_engine(server_url.set(database=test_db))
     try:
-        async with e.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
+        env = {
+            **os.environ,
+            "DATABASE_URL": e.url.render_as_string(hide_password=False),
+        }
+        subprocess.run(
+            ["alembic", "upgrade", "head"], env=env, check=True
+        )
         yield e
     finally:
         await e.dispose()
@@ -97,10 +105,9 @@ async def make_auth_client(make_user):
         token = create_access_token(user_id=user.id, role=user.role)
         c = AsyncClient(
             transport=ASGITransport(app=app),
-            base_url="http://test",
-            cookies={"access_token": token},
+            base_url="http://test.local",
         )
-        c.cookies.set("access_token", token, domain="test")
+        c.cookies.set("access_token", token, domain="test.local", path="/")
         opened.append(c)
         return c, user
 

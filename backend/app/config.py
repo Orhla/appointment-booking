@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     db_echo: bool = False
     jwt_secret: str                      
     jwt_algorithm: str = "HS256"
-    access_ttl_minutes: int = 15
+    access_ttl_minutes: int = 3
     refresh_ttl_hours: int = 24
     cookie_secure: bool = False
 

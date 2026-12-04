@@ -45,7 +45,6 @@ def decode_access_token(token: str) -> tuple[int, Role]:
     
     return (int(sub), role)
 
-
 def generate_refresh_token() -> str:
     return secrets.token_urlsafe(32)
 
