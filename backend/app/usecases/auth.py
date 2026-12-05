@@ -50,8 +50,6 @@ async def register(session: AsyncSession, email: str, password: str) -> tuple[Us
     await session.flush()
 
     tokens = await issue_tokens(session, user)
-    await session.commit()
-    await session.refresh(user)
     return user, tokens
 
 
@@ -66,7 +64,6 @@ async def login(session: AsyncSession, email: str, password: str) -> tuple[User,
         raise UserBlocked("Учетная запись заблокирована")
 
     tokens = await issue_tokens(session, user)
-    await session.commit()
     return user, tokens
 
 
@@ -95,8 +92,7 @@ async def refresh(session: AsyncSession, raw_refresh_token: str) -> TokenPair:
 
     stored_token.revoked_at = now
     new_tokens = await issue_tokens(session, user)
-    await session.commit()
-
+    
     return new_tokens
 
 
@@ -112,4 +108,4 @@ async def logout(session: AsyncSession, raw_refresh_token: str | None) -> None:
         return
 
     stored_token.revoked_at = datetime.now(timezone.utc)
-    await session.commit()
+    

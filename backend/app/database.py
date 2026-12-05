@@ -3,7 +3,8 @@ from sqlalchemy.orm import DeclarativeBase
 from typing import AsyncGenerator
 from functools import lru_cache
 from app.config import get_settings
-
+from typing import Annotated
+from fastapi import Depends
 
 class Base(DeclarativeBase):
     pass
@@ -27,3 +28,5 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
         except Exception as e:
             await session.rollback()
             raise e
+
+SessionDep = Annotated[AsyncSession, Depends(get_session, scope="function")]

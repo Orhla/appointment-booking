@@ -1,10 +1,9 @@
 from fastapi import Cookie, HTTPException, Depends
 from app.models.user import User, Role
 from app.security import decode_access_token
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.database import get_session
 from app.lib.types import Principal
+from app.database import SessionDep
 
 def get_token_claims(
     access_token: str | None = Cookie(default=None),
@@ -28,8 +27,8 @@ async def get_user_by_id(session: AsyncSession, user_id: int) -> User | None:
 
 
 async def get_current_user(
+    session: SessionDep,
     principal: Principal = Depends(get_token_claims),
-    session: AsyncSession = Depends(get_session),
 ) -> User:
     user = await get_user_by_id(session, principal.id)
     if not user:
