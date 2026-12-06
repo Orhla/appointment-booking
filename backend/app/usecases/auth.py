@@ -67,7 +67,10 @@ async def login(session: AsyncSession, email: str, password: str) -> tuple[User,
     return user, tokens
 
 
-async def refresh(session: AsyncSession, raw_refresh_token: str) -> TokenPair:
+async def refresh(session: AsyncSession, raw_refresh_token: str | None) -> TokenPair:
+    if not raw_refresh_token:
+        raise InvalidRefreshToken("Отсутствует refresh token")
+
     token_hash = hash_refresh_token(raw_refresh_token)
     now = datetime.now(timezone.utc)
 
