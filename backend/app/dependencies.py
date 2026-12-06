@@ -1,9 +1,13 @@
 from fastapi import Cookie, HTTPException, Depends
 from app.models.user import User, Role
 from app.security import decode_access_token
-from sqlalchemy.ext.asyncio import AsyncSession
-from app.lib.types import Principal
 from app.database import SessionDep
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Principal:
+    id: int
+    role: Role
 
 def get_token_claims(
     access_token: str | None = Cookie(default=None),
@@ -11,26 +15,15 @@ def get_token_claims(
     if not access_token:
         raise HTTPException(status_code=401, detail="Отсутствует access token")
 
-    try:
-        user_id, role = decode_access_token(access_token)
-    except Exception:
-        raise HTTPException(
-            status_code=401,
-            detail="Неверный или недействительный токен",
-        )
-
+    user_id, role = decode_access_token(access_token)
     return Principal(id=user_id, role=role)
-
-
-async def get_user_by_id(session: AsyncSession, user_id: int) -> User | None:
-    return await session.get(User, user_id)
 
 
 async def get_current_user(
     session: SessionDep,
     principal: Principal = Depends(get_token_claims),
 ) -> User:
-    user = await get_user_by_id(session, principal.id)
+    user = await session.get(User, principal.id)
     if not user:
         raise HTTPException(status_code=401, detail="Пользователь не найден")
 

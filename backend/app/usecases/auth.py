@@ -6,7 +6,7 @@ from app.lib.utils import normalise_email
 from app.config import get_settings
 from datetime import datetime, timedelta, timezone
 from app.models.refresh_token import RefreshToken
-from app.lib.types import TokenPair
+from dataclasses import dataclass
 
 class EmailTaken(Exception):
     pass
@@ -19,6 +19,11 @@ class InvalidRefreshToken(Exception):
 
 class UserBlocked(Exception):
     pass
+
+@dataclass(frozen=True)
+class TokenPair:
+    access_token: str
+    refresh_token: str
 
 async def issue_tokens(session: AsyncSession, user: User) -> TokenPair:
     settings = get_settings()

@@ -1,22 +1,11 @@
 from datetime import datetime, timedelta, timezone
 import jwt
-import pytest
-from httpx import ASGITransport, AsyncClient
 from sqlalchemy import delete, select, update
 
 from app.config import get_settings
 from app.main import app
 from app.models.refresh_token import RefreshToken
 from app.models.user import Role, User
-
-
-@pytest.fixture
-async def client():
-    async with AsyncClient(
-        transport=ASGITransport(app=app),
-        base_url="http://test.local",
-    ) as c:
-        yield c
 
 
 async def test_protected_route_does_not_hit_db(make_auth_client, session):

@@ -2,11 +2,12 @@ import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
 from app.models.user import Role
-
 import jwt
 from pwdlib import PasswordHash
-
 from app.config import get_settings
+
+class InvalidAccessToken(Exception):
+    pass
 
 _hasher = PasswordHash.recommended()
 
@@ -30,18 +31,22 @@ def create_access_token(user_id: int, role: Role) -> str:
 def decode_access_token(token: str) -> tuple[int, Role]:
     s = get_settings()
 
-    payload = jwt.decode(token, s.jwt_secret, algorithms=[s.jwt_algorithm])
+    try:
+        payload = jwt.decode(token, s.jwt_secret, algorithms=[s.jwt_algorithm])
+    except jwt.InvalidTokenError as e:
+        raise InvalidAccessToken("Неверный или просроченный токен")
+    
     sub = payload.get("sub")
     if not sub:
-        raise jwt.InvalidTokenError("Отсутствует ключ sub")
+        raise InvalidAccessToken("Отсутствует ключ sub")
     raw_role = payload.get("role")
     if not raw_role:
-        raise jwt.InvalidTokenError("Отсутствует ключ role")
+        raise InvalidAccessToken("Отсутствует ключ role")
         
     try:
         role = Role(raw_role)
     except ValueError as e:
-        raise jwt.InvalidTokenError("Некорректное значение role")
+        raise InvalidAccessToken("Некорректное значение role")
     
     return (int(sub), role)
 

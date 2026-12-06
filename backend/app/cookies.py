@@ -1,6 +1,6 @@
 from app.config import get_settings
 from fastapi import Response
-from app.lib.types import TokenPair
+from app.usecases.auth import TokenPair
 
 def set_auth_cookies(response: Response, pair: TokenPair) -> None:
     settings = get_settings()
