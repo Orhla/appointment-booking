@@ -1,0 +1,52 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSHPASS: ${{ secrets.VM_PASSWORD }}
+      TARGET: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Prepare SSH
+        run: |
+          sudo apt-get update && sudo apt-get install -y sshpass
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VM_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Copy files
+        run: |
+          sshpass -e rsync -az --delete frontend/dist/ "$TARGET:/opt/booking/static/"
+          sshpass -e rsync -az --delete --exclude .venv --exclude __pycache__ --exclude tests \
+            backend/ "$TARGET:/opt/booking/backend/"
+
+      - name: Install, migrate, restart
+        run: |
+          sshpass -e ssh "$TARGET" '
+            set -e
+            cd /opt/booking/backend
+            ~/.local/bin/uv sync --frozen --no-dev
+            .venv/bin/alembic upgrade head
+            sudo /usr/bin/systemctl restart booking
+          '
+
+      - name: Smoke check
+        run: curl --fail --retry 10 --retry-delay 2 --retry-all-errors "http://${{ secrets.VM_HOST }}:8000/api/services/public"

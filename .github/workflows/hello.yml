@@ -1,0 +1,31 @@
+name: Hello VM
+
+on:
+  push:
+    paths: [".github/workflows/hello.yml"]
+  workflow_dispatch:
+
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+    env:
+      SSHPASS: ${{ secrets.VM_PASSWORD }}
+      TARGET: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
+    steps:
+      - name: Prepare SSH
+        run: |
+          sudo apt-get update && sudo apt-get install -y sshpass
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VM_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Say hello from VM
+        run: |
+          sshpass -e ssh "$TARGET" '
+            set -e
+            echo "Hello world from VM"
+            hostname
+            date
+            ls -la /opt/booking
+            ~/.local/bin/uv --version
+            sudo -n -l
+          '
