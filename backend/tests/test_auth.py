@@ -16,7 +16,7 @@ async def test_register_returns_user_and_sets_httponly_cookie(client):
     email = new_email()
 
     response = await client.post(
-        "/auth/register", json={"email": email, "password": "correct-horse-battery"}
+        "auth/register", json={"email": email, "password": "correct-horse-battery"}
     )
 
     assert response.status_code == 201
@@ -37,7 +37,7 @@ async def test_login_failure_looks_the_same(case, client, make_user):
     email = user.email if case == "wrong_password" else new_email()
 
     response = await client.post(
-        "/auth/login", json={"email": email, "password": "wrong-password-123"}
+        "auth/login", json={"email": email, "password": "wrong-password-123"}
     )
 
     assert response.status_code == 401
@@ -48,7 +48,7 @@ async def test_login_failure_looks_the_same(case, client, make_user):
 async def test_me_returns_current_user(make_auth_client):
     http, user = await make_auth_client(Role.master)
 
-    response = await http.get("/auth/me")
+    response = await http.get("auth/me")
 
     assert response.status_code == 200
     assert response.json() == {"id": user.id, "email": user.email, "role": "master"}
@@ -68,7 +68,7 @@ async def test_me_with_forged_token_returns_401(client, make_user):
     )
     client.cookies.set("access_token", forged)
 
-    response = await client.get("/auth/me")
+    response = await client.get("auth/me")
 
     assert response.status_code == 401
 
@@ -77,7 +77,7 @@ async def test_register_duplicate_email_returns_409(client, make_user):
     existing = await make_user(email=new_email().lower())
 
     response = await client.post(
-        "/auth/register",
+        "auth/register",
         json={
             "email": existing.email.upper(),
             "password": "correct-horse-battery",
@@ -93,11 +93,11 @@ async def test_login_cookie_gives_access_to_me(client, make_user):
     user = await make_user(password=password)
 
     login_response = await client.post(
-        "/auth/login", json={"email": user.email, "password": password}
+        "auth/login", json={"email": user.email, "password": password}
     )
     assert login_response.status_code == 200
 
-    me_response = await client.get("/auth/me")
+    me_response = await client.get("auth/me")
     assert me_response.status_code == 200
     assert me_response.json() == {
         "id": user.id,
@@ -109,10 +109,10 @@ async def test_login_cookie_gives_access_to_me(client, make_user):
 async def test_logout_clears_cookie(make_auth_client):
     http, _ = await make_auth_client()
 
-    logout_response = await http.post("/auth/logout")
+    logout_response = await http.post("auth/logout")
     assert logout_response.status_code == 204
 
-    me_response = await http.get("/auth/me")
+    me_response = await http.get("auth/me")
     assert me_response.status_code == 401
 
 
@@ -125,7 +125,7 @@ async def test_me_with_expired_token_returns_401(client, make_user, make_token):
     )
     client.cookies.set("access_token", expired_token)
 
-    response = await client.get("/auth/me")
+    response = await client.get("auth/me")
 
     assert response.status_code == 401
 
@@ -139,5 +139,5 @@ async def test_me_with_expired_token_returns_401(client, make_user, make_token):
     ],
 )
 async def test_register_validation(client, payload):
-    response = await client.post("/auth/register", json=payload)
+    response = await client.post("auth/register", json=payload)
     assert response.status_code == 422

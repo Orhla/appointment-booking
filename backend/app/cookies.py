@@ -20,7 +20,7 @@ def set_auth_cookies(response: Response, pair: TokenPair) -> None:
         samesite="lax",
         secure=settings.cookie_secure,
         max_age=settings.refresh_ttl_hours * 3600,
-        path="/auth",
+        path="/api/auth",
     )
 
 
@@ -38,5 +38,5 @@ def clear_auth_cookies(response: Response) -> None:
         httponly=True,
         samesite="lax",
         secure=settings.cookie_secure,
-        path="/auth",
+        path="/api/auth",
     )

@@ -1,10 +1,9 @@
 from app.schemas.auth import RegisterRequest, LoginRequest, UserRead
-from app.usecases.auth import register, login, EmailTaken, InvalidCredentials, UserBlocked, InvalidRefreshToken, refresh, logout
-from fastapi import APIRouter, Depends, Response, HTTPException, Cookie
+from app.usecases.auth import register, login, refresh, logout
+from fastapi import APIRouter, Depends, Response, Cookie
 from app.dependencies import get_current_user
 from app.models.user import User
 from app.cookies import set_auth_cookies, clear_auth_cookies
-from fastapi.responses import JSONResponse
 from app.database import SessionDep
 
 router = APIRouter(prefix="/auth", tags=["auth"])

@@ -14,7 +14,7 @@ async def test_protected_route_does_not_hit_db(make_auth_client, session):
     await session.execute(delete(User).where(User.id == user.id))
     await session.commit()
 
-    response = await auth_client.get("/services/")
+    response = await auth_client.get("services/")
     assert response.status_code == 200
 
 
@@ -34,14 +34,14 @@ async def test_expired_access_401(client, make_user):
     )
 
     client.cookies.set("access_token", expired_token, domain="test.local", path="/")
-    response = await client.get("/services/")
+    response = await client.get("services/")
     assert response.status_code == 401
 
 
 async def test_refresh_issues_new_pair(client, make_user):
     user = await make_user(password="secret123")
     login_resp = await client.post(
-        "/auth/login",
+        "auth/login",
         json={"email": user.email, "password": "secret123"},
     )
     assert login_resp.status_code == 200
@@ -49,7 +49,7 @@ async def test_refresh_issues_new_pair(client, make_user):
     old_refresh = client.cookies.get("refresh_token")
     assert old_refresh is not None
 
-    refresh_resp = await client.post("/auth/refresh")
+    refresh_resp = await client.post("auth/refresh")
     assert refresh_resp.status_code == 204
     assert "access_token" in refresh_resp.cookies
     assert "refresh_token" in refresh_resp.cookies
@@ -59,28 +59,28 @@ async def test_refresh_issues_new_pair(client, make_user):
 async def test_refresh_rotates(client, make_user):
     user = await make_user(password="secret123")
     await client.post(
-        "/auth/login",
+        "auth/login",
         json={"email": user.email, "password": "secret123"},
     )
     old_refresh = client.cookies.get("refresh_token")
 
-    first_refresh = await client.post("/auth/refresh")
+    first_refresh = await client.post("auth/refresh")
     assert first_refresh.status_code == 204
 
-    client.cookies.set("refresh_token", old_refresh, domain="test.local", path="/auth")
-    second_refresh = await client.post("/auth/refresh")
+    client.cookies.set("refresh_token", old_refresh, domain="test.local", path="/api/auth")
+    second_refresh = await client.post("auth/refresh")
     assert second_refresh.status_code == 401
 
 
 async def test_refresh_without_cookie_401(client):
-    response = await client.post("/auth/refresh")
+    response = await client.post("auth/refresh")
     assert response.status_code == 401
 
 
 async def test_refresh_expired_401(client, make_user, session):
     user = await make_user(password="secret123")
     await client.post(
-        "/auth/login",
+        "auth/login",
         json={"email": user.email, "password": "secret123"},
     )
 
@@ -91,14 +91,14 @@ async def test_refresh_expired_401(client, make_user, session):
     )
     await session.commit()
 
-    response = await client.post("/auth/refresh")
+    response = await client.post("auth/refresh")
     assert response.status_code == 401
 
 
 async def test_blocked_user_cannot_refresh(client, make_user, session):
     user = await make_user(password="secret123")
     await client.post(
-        "/auth/login",
+        "auth/login",
         json={"email": user.email, "password": "secret123"},
     )
 
@@ -107,7 +107,7 @@ async def test_blocked_user_cannot_refresh(client, make_user, session):
     )
     await session.commit()
 
-    response = await client.post("/auth/refresh")
+    response = await client.post("auth/refresh")
     assert response.status_code == 401
 
 
@@ -117,7 +117,7 @@ async def test_blocked_user_cannot_login(client, make_user, session):
     await session.commit()
 
     response = await client.post(
-        "/auth/login",
+        "auth/login",
         json={"email": user.email, "password": "secret123"},
     )
     assert response.status_code == 403
@@ -126,12 +126,12 @@ async def test_blocked_user_cannot_login(client, make_user, session):
 async def test_logout_revokes_refresh(client, make_user, session):
     user = await make_user(password="secret123")
     await client.post(
-        "/auth/login",
+        "auth/login",
         json={"email": user.email, "password": "secret123"},
     )
     saved_refresh = client.cookies.get("refresh_token")
 
-    logout_resp = await client.post("/auth/logout")
+    logout_resp = await client.post("auth/logout")
     assert logout_resp.status_code == 204
 
     stored = await session.scalar(
@@ -140,6 +140,6 @@ async def test_logout_revokes_refresh(client, make_user, session):
     assert stored is not None
     assert stored.revoked_at is not None
 
-    client.cookies.set("refresh_token", saved_refresh, domain="test.local", path="/auth")
-    refresh_resp = await client.post("/auth/refresh")
+    client.cookies.set("refresh_token", saved_refresh, domain="test.local", path="/api/auth")
+    refresh_resp = await client.post("auth/refresh")
     assert refresh_resp.status_code == 401

@@ -24,10 +24,10 @@ async def test_get_session_commits_user_and_refresh_token(engine, monkeypatch):
     password = "correct-horse-battery"
 
     async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test.local"
+        transport=ASGITransport(app=app), base_url="http://test.local/api"
     ) as client:
         response = await client.post(
-            "/auth/register",
+            "auth/register",
             json={"email": email, "password": password},
         )
 

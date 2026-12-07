@@ -71,7 +71,7 @@ def override_db_session(session):
 @pytest.fixture
 async def client():
     async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
+        transport=ASGITransport(app=app), base_url="http://test.local/api"
     ) as c:
         yield c
 
@@ -105,7 +105,7 @@ async def make_auth_client(make_user):
         token = create_access_token(user_id=user.id, role=user.role)
         c = AsyncClient(
             transport=ASGITransport(app=app),
-            base_url="http://test.local",
+            base_url="http://test.local/api",
         )
         c.cookies.set("access_token", token, domain="test.local", path="/")
         opened.append(c)

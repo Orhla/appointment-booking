@@ -17,7 +17,7 @@ async def test_create_and_list_via_api(make_auth_client):
     auth_client, _ = await make_auth_client(Role.admin)
     payload = new_service_payload(name=f"Стрижка-{uuid.uuid4().hex[:6]}")
 
-    response = await auth_client.post("/services/", json=payload)
+    response = await auth_client.post("services/", json=payload)
     assert response.status_code == 201
     created = response.json()
     assert created == {
@@ -27,7 +27,7 @@ async def test_create_and_list_via_api(make_auth_client):
         "price": "2000.00",
     }
 
-    response = await auth_client.get("/services/")
+    response = await auth_client.get("services/")
     assert response.status_code == 200
     assert created in response.json()
 
@@ -46,7 +46,7 @@ async def test_create_service_access_by_role(
 ):
     http = client if role is None else (await make_auth_client(role))[0]
 
-    response = await http.post("/services/", json=new_service_payload())
+    response = await http.post("services/", json=new_service_payload())
 
     assert response.status_code == expected_status
 
@@ -58,11 +58,11 @@ async def test_created_service_is_visible_to_any_logged_in_user(
     client_user, _ = await make_auth_client(Role.client)
     payload = new_service_payload()
 
-    created = (await master.post("/services/", json=payload)).json()
+    created = (await master.post("services/", json=payload)).json()
     assert set(created) == {"id", "name", "duration_min", "price"}
     assert created["name"] == payload["name"]
 
-    response = await client_user.get("/services/")
+    response = await client_user.get("services/")
 
     assert response.status_code == 200
     assert created in response.json()
@@ -73,9 +73,9 @@ async def test_public_services_need_no_auth_and_hide_internal_fields(
 ):
     master, _ = await make_auth_client(Role.master)
     payload = new_service_payload()
-    await master.post("/services/", json=payload)
+    await master.post("services/", json=payload)
 
-    response = await client.get("/services/public")  # без cookie
+    response = await client.get("services/public")  # без cookie
 
     assert response.status_code == 200
     mine = [s for s in response.json() if s["name"] == payload["name"]]
@@ -83,7 +83,7 @@ async def test_public_services_need_no_auth_and_hide_internal_fields(
 
 
 async def test_list_services_requires_auth(client):
-    response = await client.get("/services/")
+    response = await client.get("services/")
     assert response.status_code == 401
 
 
@@ -101,7 +101,7 @@ async def test_list_services_requires_auth(client):
 async def test_create_service_validation(make_auth_client, bad_payload):
     admin, _ = await make_auth_client(Role.admin)
 
-    response = await admin.post("/services/", json=bad_payload)
+    response = await admin.post("services/", json=bad_payload)
 
     assert response.status_code == 422
 
@@ -110,10 +110,10 @@ async def test_forbidden_create_does_not_create_service(make_auth_client):
     client_user, _ = await make_auth_client(Role.client)
     payload = new_service_payload()
 
-    create_response = await client_user.post("/services/", json=payload)
+    create_response = await client_user.post("services/", json=payload)
     assert create_response.status_code == 403
 
-    list_response = await client_user.get("/services/")
+    list_response = await client_user.get("services/")
     assert list_response.status_code == 200
     created_names = [s["name"] for s in list_response.json()]
     assert payload["name"] not in created_names
