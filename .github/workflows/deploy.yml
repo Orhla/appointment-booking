@@ -11,7 +11,6 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      SSHPASS: ${{ secrets.VM_PASSWORD }}
       TARGET: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
     steps:
       - uses: actions/checkout@v4
@@ -28,19 +27,30 @@ jobs:
 
       - name: Prepare SSH
         run: |
-          sudo apt-get update && sudo apt-get install -y sshpass
           mkdir -p ~/.ssh
           echo "${{ secrets.VM_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          echo "${{ secrets.VM_SSH_KEY }}" > ~/.ssh/booking_deploy
+          cat > ~/.ssh/config <<'EOF'
+          Host *
+            IdentityFile ~/.ssh/booking_deploy
+            ControlMaster auto
+            ControlPath ~/.ssh/cm-%C
+            ControlPersist 10m
+            ConnectTimeout 15
+            ConnectionAttempts 5
+            ServerAliveInterval 15
+          EOF
+          chmod 600 ~/.ssh/booking_deploy ~/.ssh/config
 
       - name: Copy files
         run: |
-          sshpass -e rsync -az --delete frontend/dist/ "$TARGET:/opt/booking/static/"
-          sshpass -e rsync -az --delete --exclude .venv --exclude __pycache__ --exclude tests \
+          rsync -az --delete frontend/dist/ "$TARGET:/opt/booking/static/"
+          rsync -az --delete --exclude .venv --exclude __pycache__ --exclude tests \
             backend/ "$TARGET:/opt/booking/backend/"
 
       - name: Install, migrate, restart
         run: |
-          sshpass -e ssh "$TARGET" '
+          ssh "$TARGET" '
             set -e
             cd /opt/booking/backend
             ~/.local/bin/uv sync --frozen --no-dev
