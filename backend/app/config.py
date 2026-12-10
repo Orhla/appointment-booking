@@ -15,7 +15,6 @@ class Settings(BaseSettings):
     access_ttl_minutes: int = 3
     refresh_ttl_hours: int = 24
     cookie_secure: bool = False
-    static_dir: Path | None = None
 
 @lru_cache
 def get_settings() -> Settings:
