@@ -29,8 +29,21 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"
+      - "443:443"
+    volumes:
+      - certbot_www:/var/www/certbot
+      - certbot_conf:/etc/letsencrypt:ro
     depends_on:
       - backend
 
+  certbot:
+    image: certbot/certbot
+    profiles: [tools]
+    volumes:
+      - certbot_www:/var/www/certbot
+      - certbot_conf:/etc/letsencrypt
+
 volumes:
   pg_data:
+  certbot_www:
+  certbot_conf:
