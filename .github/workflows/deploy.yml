@@ -72,4 +72,4 @@ jobs:
           '
 
       - name: Smoke check
-        run: curl --fail --retry 10 --retry-delay 2 --retry-all-errors "http://${{ secrets.VM_HOST }}/api/services/public"
+        run: curl --fail --retry 10 --retry-delay 2 --retry-all-errors "https://booking-service.ea-kuzechkina.ru/api/services/public"
