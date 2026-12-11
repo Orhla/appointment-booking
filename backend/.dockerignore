@@ -1,0 +1,36 @@
+# Секреты и локальные настройки
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Виртуальные окружения и кэш Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Git и документация Docker
+.git/
+.gitignore
+Dockerfile*
+.dockerignore
+docker-compose*.yml
+README.md
+
+# Локальные БД, логи и мусор ОС/IDE
+*.db
+*.sqlite3
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

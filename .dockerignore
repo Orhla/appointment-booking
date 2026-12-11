@@ -1,0 +1,22 @@
+# Зависимости и сборки
+**/node_modules/
+**/dist/
+**/build/
+**/.venv/
+**/__pycache__/
+
+# Секреты и окружение
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Git, документация и мусор
+.git/
+.gitignore
+.github/
+*.md
+.DS_Store
+.vscode/
+.idea/

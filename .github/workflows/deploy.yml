@@ -7,23 +7,36 @@ on:
 
 concurrency: deploy
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
       TARGET: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
+      OWNER: ${{ github.repository_owner }}
+
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      - name: Build frontend
-        working-directory: frontend
+      - name: Build and push backend image
         run: |
-          npm ci
-          npm run build
+          IMAGE="ghcr.io/${OWNER,,}/booking-backend"
+          docker build -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" ./backend
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:${{ github.sha }}"
+
+      - name: Build and push nginx image
+        run: |
+          IMAGE="ghcr.io/${OWNER,,}/booking-nginx"
+          docker build -f deploy/nginx/Dockerfile -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" .
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:${{ github.sha }}"
 
       - name: Prepare SSH
         run: |
@@ -42,21 +55,21 @@ jobs:
           EOF
           chmod 600 ~/.ssh/booking_deploy ~/.ssh/config
 
-      - name: Copy files
-        run: |
-          rsync -az --delete frontend/dist/ "$TARGET:/opt/booking/static/"
-          rsync -az --delete --exclude .venv --exclude __pycache__ --exclude tests \
-            backend/ "$TARGET:/opt/booking/backend/"
+      - name: Copy docker-compose.yml
+        run: scp deploy/docker-compose.yml "$TARGET:/opt/booking/docker-compose.yml"
 
-      - name: Install, migrate, restart
+      - name: Deploy on VM
         run: |
           ssh "$TARGET" '
             set -e
-            cd /opt/booking/backend
-            ~/.local/bin/uv sync --frozen --no-dev
-            .venv/bin/alembic upgrade head
-            sudo /usr/bin/systemctl restart booking
+            cd /opt/booking
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+            docker compose pull
+            docker compose run --rm backend alembic upgrade head
+            docker compose up -d
+            docker compose exec -T nginx nginx -s reload
+            docker image prune -f
           '
 
       - name: Smoke check
-        run: curl --fail --retry 10 --retry-delay 2 --retry-all-errors "http://${{ secrets.VM_HOST }}:8000/api/services/public"
+        run: curl --fail --retry 10 --retry-delay 2 --retry-all-errors "http://${{ secrets.VM_HOST }}/api/services/public"
